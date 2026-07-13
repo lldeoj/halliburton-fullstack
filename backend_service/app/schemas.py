@@ -62,6 +62,10 @@ class ApprovalCreate(BaseModel):
     notes: Optional[str] = None
 
 
+class PromoteRequest(BaseModel):
+    target_env: EnvEnum
+
+
 class AuditFilter(BaseModel):
     actor: Optional[str]
     action: Optional[str]

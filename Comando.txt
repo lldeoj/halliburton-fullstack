@@ -36,3 +36,17 @@ changeEvidenceUrl.
 • Audit deve ser consultável (GET /api/audit com filtros).
 
 O backend precisa ter um swagger para validar.
+
+
+2) Node.js API Gateway NestJS (na ultima versão)
+• Rotas /api/* para o frontend e orquestração com o backend.
+• Aplicar auth/roles e validações transversais.
+• Rate limiting básico.
+• Logging estruturado com requestId; retornar header de requestId ao cliente.
+• Padronizar erros e mapear corretamente status HTTP.
+Responsabilidade extra de sênior: durante promoção PRE‐PROD → PROD, chamar o
+backend para obter score/validações de evidência e bloquear caso score < policy.minScore.
+
+deve estar na pasta /gateway-node
+adicionar no docker compose e deve ser acionado depois que o backend estiver executando.
+

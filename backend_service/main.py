@@ -48,9 +48,9 @@ def approve_release(release_id: int, approval: schemas.ApprovalCreate, db: Sessi
 
 
 @app.post("/api/releases/{release_id}/promote", response_model=schemas.ReleaseOut)
-def promote(release_id: int, target_env: schemas.EnvEnum, request: Request, idempotency_key: str | None = Header(default=None), db: Session = Depends(get_db)):
+def promote(release_id: int, payload: schemas.PromoteRequest, request: Request, idempotency_key: str | None = Header(default=None), db: Session = Depends(get_db)):
     try:
-        result = crud.promote_release(db, release_id, target_env.value, idempotency_key, actor='api')
+        result = crud.promote_release(db, release_id, payload.target_env.value, idempotency_key, actor='api')
         if result is None:
             raise HTTPException(status_code=404, detail="Release not found")
         if result is False:
