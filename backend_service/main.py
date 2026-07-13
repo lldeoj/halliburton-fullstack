@@ -40,6 +40,16 @@ def create_release(r: schemas.ReleaseCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=400, detail=str(e))
 
 
+@app.get("/api/applications", response_model=list[schemas.ApplicationOut])
+def list_applications(db: Session = Depends(get_db)):
+    return crud.get_applications(db)
+
+
+@app.get("/api/releases", response_model=list[schemas.ReleaseOut])
+def list_releases(db: Session = Depends(get_db)):
+    return crud.get_releases(db)
+
+
 @app.post("/api/releases/{release_id}/approve")
 def approve_release(release_id: int, approval: schemas.ApprovalCreate, db: Session = Depends(get_db)):
     a = crud.add_approval(db, approval)

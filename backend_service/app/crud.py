@@ -36,6 +36,14 @@ def get_release(db: Session, release_id: int):
     return db.query(models.Release).filter(models.Release.id == release_id).first()
 
 
+def get_applications(db: Session):
+    return db.query(models.Application).order_by(models.Application.created_at.desc()).all()
+
+
+def get_releases(db: Session):
+    return db.query(models.Release).order_by(models.Release.created_at.desc()).all()
+
+
 def count_approvals(db: Session, release_id: int):
     return db.query(models.Approval).filter(models.Approval.release_id == release_id, models.Approval.outcome == 'APPROVE').count()
 

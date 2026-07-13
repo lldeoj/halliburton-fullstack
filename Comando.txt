@@ -50,3 +50,13 @@ backend para obter score/validações de evidência e bloquear caso score < poli
 deve estar na pasta /gateway-node
 adicionar no docker compose e deve ser acionado depois que o backend estiver executando.
 
+
+3) Angular SPA (obrigatório)
+• Páginas: Applications, Releases, Approvals, Audit.
+• Fluxos: criar release; aprovar/rejeitar com notas; promover; visualizar timeline do
+release; filtros/paginação.
+• Guards por role e interceptors para erro + retry/backoff simples (opcional).
+• Checklist de pré‐lançamento (ex.: approvals ok, evidence ok, score ok, freeze ok).
+
+deve estar na pasta /frontend-angular
+adicionar no docker compose e deve ser acionado depois que o gateway estiver executando.
