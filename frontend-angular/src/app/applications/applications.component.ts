@@ -14,6 +14,7 @@ import { ApiService } from '../api.service';
 
       <section class="card form-card">
         <h2>New Application</h2>
+        <div *ngIf="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
         <form (ngSubmit)="createApplication()" #applicationForm="ngForm" class="form-grid">
           <label class="field">
             <span>Name</span>
@@ -55,6 +56,7 @@ import { ApiService } from '../api.service';
 })
 export class ApplicationsComponent implements OnInit {
   applications: any[] = [];
+  errorMessage = '';
   newApplication = { name: '', owner_team: '', repo_url: '' };
 
   constructor(private apiService: ApiService) {}
@@ -70,6 +72,8 @@ export class ApplicationsComponent implements OnInit {
   }
 
   createApplication() {
+    this.errorMessage = '';
+
     const payload: any = {
       name: this.newApplication.name,
       owner_team: this.newApplication.owner_team || undefined,
@@ -85,8 +89,25 @@ export class ApplicationsComponent implements OnInit {
         this.loadApplications();
       },
       error: (error) => {
+        this.errorMessage = this.getErrorMessage(error);
         console.error('Create application failed', error);
       },
     });
+  }
+
+  private getErrorMessage(error: any): string {
+    if (typeof error?.error === 'string') {
+      return error.error;
+    }
+
+    if (error?.error?.message) {
+      return error.error.message;
+    }
+
+    if (error?.message) {
+      return error.message;
+    }
+
+    return 'An unexpected error occurred.';
   }
 }

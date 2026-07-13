@@ -7,10 +7,10 @@ import { ApiService } from './api.service';
     <div class="layout">
       <header>
         <div class="brand">
-          <span class="logo">HM</span>
+          <span class="logo">AGE</span>
           <div>
-            <h1>Halliburton Release Manager</h1>
-            <p>Frontend + gateway + backend</p>
+            <h1>Aurora GeoEnergy</h1>
+            <p>Gerenciamento de Versões</p>
           </div>
         </div>
 

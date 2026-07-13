@@ -22,8 +22,8 @@ import { ApiService } from '../api.service';
         <ul class="list" *ngIf="audit.length">
           <li class="list-item" *ngFor="let item of audit">
             <div>
-              <strong>{{ item.action }}</strong>
-              <div class="meta">{{ item.entity }} • {{ item.actor }}</div>
+              <strong>Tela: {{ item.action }}</strong> {{ item.payload ? '• Payload: ' + (item.payload | json) : '' }}
+              <div class="meta">{{ item.entity }} • {{ item.environment }} • {{ item.actor }}</div>
             </div>
             <div class="meta">{{ item.timestamp | date:'medium' }}</div>
           </li>

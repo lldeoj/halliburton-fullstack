@@ -14,10 +14,16 @@ import { ApiService } from '../api.service';
 
       <section class="card form-card">
         <h2>Create Release</h2>
+        <div *ngIf="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
         <form (ngSubmit)="createRelease()" #releaseForm="ngForm" class="form-grid">
           <label class="field">
-            <span>Application ID</span>
-            <input name="application_id" type="number" [(ngModel)]="newRelease.application_id" required />
+            <span>Application</span>
+            <select name="application_id" [(ngModel)]="newRelease.application_id" required>
+              <option [ngValue]="null" disabled>Select an application</option>
+              <option *ngFor="let application of applications" [ngValue]="application.id">
+                {{ application.name }}
+              </option>
+            </select>
           </label>
 
           <label class="field">
@@ -54,7 +60,7 @@ import { ApiService } from '../api.service';
             <thead>
               <tr>
                 <th>ID</th>
-                <th>App ID</th>
+                <th>App</th>
                 <th>Version</th>
                 <th>Env</th>
                 <th>Status</th>
@@ -79,12 +85,21 @@ import { ApiService } from '../api.service';
 })
 export class ReleasesComponent implements OnInit {
   releases: any[] = [];
+  applications: any[] = [];
+  errorMessage = '';
   newRelease = { application_id: null, version: '', env: 'DEV', evidence_url: '' };
 
   constructor(private apiService: ApiService) {}
 
   ngOnInit() {
+    this.loadApplications();
     this.loadReleases();
+  }
+
+  loadApplications() {
+    this.apiService.getApplications().subscribe((data) => {
+      this.applications = data;
+    });
   }
 
   loadReleases() {
@@ -94,14 +109,33 @@ export class ReleasesComponent implements OnInit {
   }
 
   createRelease() {
+    this.errorMessage = '';
+
     this.apiService.createRelease(this.newRelease).subscribe({
       next: () => {
         this.newRelease = { application_id: null, version: '', env: 'DEV', evidence_url: '' };
         this.loadReleases();
       },
       error: (error) => {
+        this.errorMessage = this.getErrorMessage(error);
         console.error('Create release failed', error);
       },
     });
+  }
+
+  private getErrorMessage(error: any): string {
+    if (typeof error?.error === 'string') {
+      return error.error;
+    }
+
+    if (error?.error?.message) {
+      return error.error.message;
+    }
+
+    if (error?.message) {
+      return error.message;
+    }
+
+    return 'An unexpected error occurred.';
   }
 }

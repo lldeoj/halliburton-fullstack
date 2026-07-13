@@ -14,10 +14,16 @@ import { ApiService } from '../api.service';
 
       <section class="card form-card">
         <h2>Approval request</h2>
+        <div *ngIf="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
         <form (ngSubmit)="submitApproval()" #approvalForm="ngForm" class="form-grid">
           <label class="field">
-            <span>Release ID</span>
-            <input name="release_id" type="number" [(ngModel)]="approval.release_id" required />
+            <span>Release</span>
+            <select name="release_id" [(ngModel)]="approval.release_id" required>
+              <option [ngValue]="null" disabled>Select a release</option>
+              <option *ngFor="let releaseOption of releaseOptions" [ngValue]="releaseOption.id">
+                {{ releaseOption.label }}
+              </option>
+            </select>
           </label>
 
           <label class="field">
@@ -45,30 +51,50 @@ import { ApiService } from '../api.service';
         </form>
       </section>
 
-      <section class="card table-card">
-        <h2>Approval history</h2>
-        <div *ngIf="!approvals.length" class="empty-state">No approvals recorded yet.</div>
-        <ul class="list" *ngIf="approvals.length">
-          <li class="list-item" *ngFor="let approval of approvals">
-            <div>
-              <strong>Release {{ approval.release_id }}</strong>
-              <div class="meta">{{ approval.approver_email }}</div>
-            </div>
-            <div class="meta">{{ approval.outcome }}</div>
-          </li>
-        </ul>
-      </section>
+      // <section class="card table-card">
+      //   <h2>Approval history</h2>
+      //   <div *ngIf="!approvals.length" class="empty-state">No approvals recorded yet.</div>
+      //   <ul class="list" *ngIf="approvals.length">
+      //     <li class="list-item" *ngFor="let approval of approvals">
+      //       <div>
+      //         <strong>Release {{ approval.release_id }}</strong>
+      //         <div class="meta">{{ approval.approver_email }}</div>
+      //       </div>
+      //       <div class="meta">{{ approval.outcome }}</div>
+      //     </li>
+      //   </ul>
+      // </section>
     </div>
   `,
 })
 export class ApprovalsComponent implements OnInit {
   approvals: any[] = [];
+  releases: any[] = [];
+  applications: any[] = [];
+  releaseOptions: Array<{ id: number; label: string }> = [];
+  errorMessage = '';
   approval = { release_id: null, approver_email: '', outcome: 'APPROVE', notes: '' };
 
   constructor(private apiService: ApiService) {}
 
   ngOnInit() {
+    this.loadApplications();
+    this.loadReleases();
     this.loadApprovals();
+  }
+
+  loadApplications() {
+    this.apiService.getApplications().subscribe((data) => {
+      this.applications = data;
+      this.buildReleaseOptions();
+    });
+  }
+
+  loadReleases() {
+    this.apiService.getReleases().subscribe((data) => {
+      this.releases = data;
+      this.buildReleaseOptions();
+    });
   }
 
   loadApprovals() {
@@ -77,15 +103,47 @@ export class ApprovalsComponent implements OnInit {
     });
   }
 
+  private buildReleaseOptions() {
+    const applicationMap = new Map(this.applications.map((application) => [application.id, application]));
+
+    this.releaseOptions = this.releases.map((release) => {
+      const application = applicationMap.get(release.application_id);
+      const applicationName = application?.name || `Application ${release.application_id}`;
+      return {
+        id: release.id,
+        label: `${applicationName} · ${release.version} · ${release.env}`,
+      };
+    });
+  }
+
   submitApproval() {
+    this.errorMessage = '';
+
     this.apiService.approveRelease(this.approval.release_id, this.approval).subscribe({
       next: () => {
         this.approval = { release_id: null, approver_email: '', outcome: 'APPROVE', notes: '' };
         this.loadApprovals();
       },
       error: (error) => {
+        this.errorMessage = this.getErrorMessage(error);
         console.error('Approval failed', error);
       },
     });
+  }
+
+  private getErrorMessage(error: any): string {
+    if (typeof error?.error === 'string') {
+      return error.error;
+    }
+
+    if (error?.error?.message) {
+      return error.error.message;
+    }
+
+    if (error?.message) {
+      return error.message;
+    }
+
+    return 'An unexpected error occurred.';
   }
 }
