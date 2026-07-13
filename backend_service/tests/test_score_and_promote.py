@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 from main import app
-from app.database import init_db, engine
-from app import database
+from ..app.database.database import init_db, engine
+from ..app.database import database
 import os
 
 
