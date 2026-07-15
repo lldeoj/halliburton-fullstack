@@ -30,6 +30,11 @@ export class GatewayController {
     return this.gatewayService.proxyToBackend('/api/releases', 'GET');
   }
 
+  @Get('approvals')
+  async getApprovals() {
+    return this.gatewayService.proxyToBackend('/api/approvals', 'GET');
+  }
+
   @Post('releases/:id/approve')
   async approveRelease(@Param('id') id: string, @Body() body: ApprovalDto) {
     return this.gatewayService.proxyToBackend(`/api/releases/${id}/approve`, 'POST', body);

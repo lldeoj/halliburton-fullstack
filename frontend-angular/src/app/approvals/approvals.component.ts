@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../api.service';
+import { ErrorHandlerService } from '../error-handler.service';
 
 @Component({
   selector: 'app-approvals',
@@ -51,19 +52,19 @@ import { ApiService } from '../api.service';
         </form>
       </section>
 
-      // <section class="card table-card">
-      //   <h2>Approval history</h2>
-      //   <div *ngIf="!approvals.length" class="empty-state">No approvals recorded yet.</div>
-      //   <ul class="list" *ngIf="approvals.length">
-      //     <li class="list-item" *ngFor="let approval of approvals">
-      //       <div>
-      //         <strong>Release {{ approval.release_id }}</strong>
-      //         <div class="meta">{{ approval.approver_email }}</div>
-      //       </div>
-      //       <div class="meta">{{ approval.outcome }}</div>
-      //     </li>
-      //   </ul>
-      // </section>
+      <section class="card table-card">
+        <h2>Approval history</h2>
+        <div *ngIf="!approvals.length" class="empty-state">No approvals recorded yet.</div>
+        <ul class="list" *ngIf="approvals.length">
+          <li class="list-item" *ngFor="let approval of approvals">
+            <div>
+              <strong>Release {{ approval.release_id }}</strong>
+              <div class="meta">{{ approval.approver_email }}</div>
+            </div>
+            <div class="meta">{{ approval.outcome }}</div>
+          </li>
+        </ul>
+      </section>
     </div>
   `,
 })
@@ -75,7 +76,7 @@ export class ApprovalsComponent implements OnInit {
   errorMessage = '';
   approval = { release_id: null, approver_email: '', outcome: 'APPROVE', notes: '' };
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService, private errorHandler: ErrorHandlerService) {}
 
   ngOnInit() {
     this.loadApplications();
@@ -132,18 +133,6 @@ export class ApprovalsComponent implements OnInit {
   }
 
   private getErrorMessage(error: any): string {
-    if (typeof error?.error === 'string') {
-      return error.error;
-    }
-
-    if (error?.error?.message) {
-      return error.error.message;
-    }
-
-    if (error?.message) {
-      return error.message;
-    }
-
-    return 'An unexpected error occurred.';
+    return this.errorHandler.getUserFriendlyMessage(error);
   }
 }

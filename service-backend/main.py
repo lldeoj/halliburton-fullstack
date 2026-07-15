@@ -1,9 +1,24 @@
 from fastapi import FastAPI, Depends, HTTPException, Header, Request
-from app import database, models, schemas, crud
+from fastapi.responses import JSONResponse
+from app import database, schemas
+from app import services as crud
+from app.models import AuditLog
+from app.exceptions import ApplicationException, UniqueConstraintViolation, OptimisticLockError
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.database import get_sessionmaker
+import json
+from pathlib import Path
 
 app = FastAPI(title="Release Manager API")
+POLICY_PATH = Path(__file__).resolve().parent / 'policy.json'
+
+
+def load_policy_on_startup():
+    if POLICY_PATH.exists():
+        with POLICY_PATH.open('r', encoding='utf-8') as handle:
+            return json.load(handle)
+    return {}
 
 
 def get_db():
@@ -15,9 +30,93 @@ def get_db():
         db.close()
 
 
+@app.exception_handler(ApplicationException)
+async def application_exception_handler(request: Request, exc: ApplicationException):
+    return JSONResponse(
+        status_code=exc.http_status,
+        content=exc.to_dict(),
+    )
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_error_handler(request: Request, exc: IntegrityError):
+    """Handle database constraint violations"""
+    error_str = str(exc).lower()
+    
+    # UniqueViolation
+    if 'unique' in error_str or 'duplicate key' in error_str or 'duplicate' in error_str:
+        # Extract constraint name if possible
+        if 'uq_' in error_str:
+            import re
+            match = re.search(r'uq_(\w+)', error_str)
+            table = match.group(1) if match else 'unknown'
+        else:
+            table = 'unknown'
+        
+        app_exc = UniqueConstraintViolation(table=table, keys="application_id, version, env")
+        return JSONResponse(
+            status_code=app_exc.http_status,
+            content=app_exc.to_dict(),
+        )
+    
+    # Generic integrity error
+    return JSONResponse(
+        status_code=409,
+        content={
+            "code": "DATABASE_CONSTRAINT_ERROR",
+            "message": "Database constraint violation",
+            "details": "The operation violates a database constraint",
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def generic_exception_handler(request: Request, exc: Exception):
+    """Handle generic exceptions including SQLite errors"""
+    error_str = str(exc).lower()
+    
+    # Check for SQLite constraint errors
+    if 'unique constraint failed' in error_str:
+        app_exc = UniqueConstraintViolation(table='release', keys='application_id, version, env')
+        return JSONResponse(
+            status_code=app_exc.http_status,
+            content=app_exc.to_dict(),
+        )
+    
+    if 'foreign key constraint failed' in error_str:
+        return JSONResponse(
+            status_code=400,
+            content={
+                "code": "FOREIGN_KEY_VIOLATION",
+                "message": "Cannot perform this operation due to related records",
+                "details": "The referenced record does not exist",
+            },
+        )
+    
+    # If it's an ApplicationException, handle it
+    if isinstance(exc, ApplicationException):
+        return JSONResponse(
+            status_code=exc.http_status,
+            content=exc.to_dict(),
+        )
+    
+    # Generic error
+    return JSONResponse(
+        status_code=500,
+        content={
+            "code": "INTERNAL_SERVER_ERROR",
+            "message": "An unexpected error occurred",
+            "details": str(exc) if str(exc) else "Unknown error",
+        },
+    )
+
+
 @app.on_event("startup")
 def on_startup():
     database.init_db()
+    policy = load_policy_on_startup()
+    if policy:
+        crud.POLICY.update(policy)
 
 
 @app.post("/api/applications", response_model=schemas.ApplicationOut)
@@ -37,7 +136,13 @@ def create_release(r: schemas.ReleaseCreate, db: Session = Depends(get_db)):
         crud.create_audit(db, actor='system', action='createRelease', entity='release', entity_id=rel.id, payload={'version': rel.version, 'env': rel.env})
         return rel
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        error_str = str(e).lower()
+        # Check for unique constraint violation
+        if 'unique' in error_str or 'duplicate' in error_str or 'uq_' in error_str:
+            app_exc = UniqueConstraintViolation(table='release', keys='application_id, version, env')
+            raise HTTPException(status_code=app_exc.http_status, detail=app_exc.to_dict())
+        # Generic error
+        raise HTTPException(status_code=400, detail={"code": "CREATE_ERROR", "message": str(e)})
 
 
 @app.get("/api/applications", response_model=list[schemas.ApplicationOut])
@@ -50,6 +155,11 @@ def list_releases(db: Session = Depends(get_db)):
     return crud.get_releases(db)
 
 
+@app.get("/api/approvals", response_model=list[schemas.ApprovalOut])
+def list_approvals(db: Session = Depends(get_db)):
+    return crud.get_approvals(db)
+
+
 @app.post("/api/releases/{release_id}/approve")
 def approve_release(release_id: int, approval: schemas.ApprovalCreate, db: Session = Depends(get_db)):
     a = crud.add_approval(db, approval)
@@ -59,17 +169,8 @@ def approve_release(release_id: int, approval: schemas.ApprovalCreate, db: Sessi
 
 @app.post("/api/releases/{release_id}/promote", response_model=schemas.ReleaseOut)
 def promote(release_id: int, payload: schemas.PromoteRequest, request: Request, idempotency_key: str | None = Header(default=None), db: Session = Depends(get_db)):
-    try:
-        result = crud.promote_release(db, release_id, payload.target_env.value, idempotency_key, actor='api')
-        if result is None:
-            raise HTTPException(status_code=404, detail="Release not found")
-        if result is False:
-            raise HTTPException(status_code=400, detail="Promotion rules not satisfied")
-        return result
-    except Exception as e:
-        if 'OptimisticLockError' in str(e):
-            raise HTTPException(status_code=409, detail='Version conflict')
-        raise HTTPException(status_code=400, detail=str(e))
+    result, _ = crud.promote_release(db, release_id, payload.target_env.value, idempotency_key, actor='api')
+    return result
 
 
 @app.get("/api/releases/{release_id}/score")
@@ -83,14 +184,14 @@ def score(release_id: int, db: Session = Depends(get_db)):
 
 @app.get("/api/audit")
 def get_audit(actor: str | None = None, action: str | None = None, entity: str | None = None, db: Session = Depends(get_db)):
-    q = db.query(models.AuditLog)
+    q = db.query(AuditLog)
     if actor:
-        q = q.filter(models.AuditLog.actor == actor)
+        q = q.filter(AuditLog.actor == actor)
     if action:
-        q = q.filter(models.AuditLog.action == action)
+        q = q.filter(AuditLog.action == action)
     if entity:
-        q = q.filter(models.AuditLog.entity == entity)
-    return q.order_by(models.AuditLog.timestamp.desc()).limit(100).all()
+        q = q.filter(AuditLog.entity == entity)
+    return q.order_by(AuditLog.timestamp.desc()).limit(100).all()
 
 
 if __name__ == '__main__':

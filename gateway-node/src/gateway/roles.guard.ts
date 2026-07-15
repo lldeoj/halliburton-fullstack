@@ -11,7 +11,7 @@ export class RolesGuard implements CanActivate {
     const isApprovePath = request.method === 'POST' && /\/api\/releases\/\d+\/approve$/.test(request.path);
 
     if ((isAuditPath || isApprovePath) && role !== 'admin') {
-      throw new HttpException('Forbidden', HttpStatus.FORBIDDEN);
+      throw new HttpException('Only Admin Users', HttpStatus.UNAUTHORIZED );
     }
 
     request.user = { role };

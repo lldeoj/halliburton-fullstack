@@ -37,12 +37,30 @@ export class ApiService {
     return this.http.get<any[]>(`${this.baseUrl}/releases`, this.getOptions());
   }
 
+  getReleaseScore(releaseId: number) {
+    return this.http.get<any>(`${this.baseUrl}/releases/${releaseId}/score`, this.getOptions());
+  }
+
   createRelease(payload: any) {
     return this.http.post(`${this.baseUrl}/releases`, payload, this.getOptions());
   }
 
   approveRelease(releaseId: number, payload: any) {
     return this.http.post(`${this.baseUrl}/releases/${releaseId}/approve`, payload, this.getOptions());
+  }
+
+  promoteRelease(releaseId: number, targetEnv: string) {
+    const idempotencyKey = `key_${releaseId}`;
+    let headers = new HttpHeaders();
+    if (this.adminMode) {
+      headers = headers.set('x-user-role', 'admin');
+    }
+    headers = headers.set('Idempotency-Key', idempotencyKey);
+    return this.http.post(
+      `${this.baseUrl}/releases/${releaseId}/promote`,
+      { target_env: targetEnv },
+      { headers }
+    );
   }
 
   getApprovals() {

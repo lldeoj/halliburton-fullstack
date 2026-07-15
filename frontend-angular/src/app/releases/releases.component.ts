@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../api.service';
+import { ErrorHandlerService } from '../error-handler.service';
 
 @Component({
   selector: 'app-releases',
@@ -65,16 +66,20 @@ import { ApiService } from '../api.service';
                 <th>Env</th>
                 <th>Status</th>
                 <th>Score</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               <tr *ngFor="let release of releases">
                 <td>{{ release.id }}</td>
-                <td>{{ release.application_id }}</td>
+                <td>{{ getApplicationName(release.application_id) }}</td>
                 <td>{{ release.version }}</td>
                 <td>{{ release.env }}</td>
                 <td>{{ release.status }}</td>
-                <td>{{ release.score || '-' }}</td>
+                <td>{{ getReleaseScoreValue(release.id) }}</td>
+                <td>
+                  <button type="button" class="btn btn-sm btn-promote" (click)="promoteRelease(release.id, release.env)">Promote</button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -86,10 +91,11 @@ import { ApiService } from '../api.service';
 export class ReleasesComponent implements OnInit {
   releases: any[] = [];
   applications: any[] = [];
+  releaseScores: Record<number, number> = {};
   errorMessage = '';
   newRelease = { application_id: null, version: '', env: 'DEV', evidence_url: '' };
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService, private errorHandler: ErrorHandlerService) {}
 
   ngOnInit() {
     this.loadApplications();
@@ -105,6 +111,50 @@ export class ReleasesComponent implements OnInit {
   loadReleases() {
     this.apiService.getReleases().subscribe((data) => {
       this.releases = data;
+      this.releases.forEach((release) => this.loadReleaseScore(release.id));
+    });
+  }
+
+  private loadReleaseScore(releaseId: number) {
+    this.apiService.getReleaseScore(releaseId).subscribe({
+      next: (response) => {
+        this.releaseScores[releaseId] = response?.score ?? 0;
+      },
+      error: () => {
+        this.releaseScores[releaseId] = 0;
+      },
+    });
+  }
+
+  getReleaseScoreValue(releaseId: number): string {
+    return this.releaseScores[releaseId] !== undefined ? `${this.releaseScores[releaseId]}` : '-';
+  }
+
+  getApplicationName(applicationId: number): string {
+    const application = this.applications.find((item) => item.id === applicationId);
+    return application?.name || `Application ${applicationId}`;
+  }
+
+  promoteRelease(releaseId: number, currentEnv: string) {
+    let targetEnv = '';
+    if (currentEnv === 'DEV') {
+      targetEnv = 'PRE-PROD';
+    } else if (currentEnv === 'PRE-PROD') {
+      targetEnv = 'PROD';
+    } else {
+      this.errorMessage = 'Cannot promote from this environment';
+      return;
+    }
+
+    this.apiService.promoteRelease(releaseId, targetEnv).subscribe({
+      next: () => {
+        this.errorMessage = '';
+        this.loadReleases();
+      },
+      error: (error) => {
+        this.errorMessage = this.getErrorMessage(error);
+        console.error('Promote failed', error);
+      },
     });
   }
 
@@ -124,18 +174,6 @@ export class ReleasesComponent implements OnInit {
   }
 
   private getErrorMessage(error: any): string {
-    if (typeof error?.error === 'string') {
-      return error.error;
-    }
-
-    if (error?.error?.message) {
-      return error.error.message;
-    }
-
-    if (error?.message) {
-      return error.message;
-    }
-
-    return 'An unexpected error occurred.';
+    return this.errorHandler.getUserFriendlyMessage(error);
   }
 }

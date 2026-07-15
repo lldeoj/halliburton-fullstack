@@ -57,8 +57,7 @@ AuditLog(id PK, actor, action, entity, entityId, payload JSON, timestamp)
 O backend deve impedir duplicidade de (applicationId, version, env) via constraint.
 6.2 Regras de promoção
 • DEV → PRE‐PROD: permitido.
-• PRE‐PROD → PROD: exige approvals >= policy.minApprovals, evidenceUrl válida e score
->= policy.minScore.
+• PRE‐PROD → PROD: exige approvals >= policy.minApprovals, evidenceUrl válida e score >= policy.minScore.
 • Respeitar freezeWindows da policy (bloquear quando dentro da janela).
 6.3 Evidence scoring (obrigatório, mas pode ser simples)
 Implemente um endpoint no backend para cálculo determinístico de score (0..100) a partir
