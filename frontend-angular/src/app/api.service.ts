@@ -67,7 +67,21 @@ export class ApiService {
     return this.http.get<any[]>(`${this.baseUrl}/approvals`, this.getOptions());
   }
 
-  getAudit() {
-    return this.http.get<any[]>(`${this.baseUrl}/audit`, this.getOptions());
+  getAudit(filters?: { actor?: string; action?: string; entity?: string; limit?: number }) {
+    const params: any = {};
+    if (filters?.actor) {
+      params.actor = filters.actor;
+    }
+    if (filters?.action) {
+      params.action = filters.action;
+    }
+    if (filters?.entity) {
+      params.entity = filters.entity;
+    }
+    if (filters?.limit) {
+      params.limit = filters.limit;
+    }
+
+    return this.http.get<any[]>(`${this.baseUrl}/audit`, { ...this.getOptions(), params });
   }
 }

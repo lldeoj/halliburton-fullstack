@@ -1,5 +1,5 @@
 from fastapi import FastAPI, Depends, HTTPException, Header, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from app import database, schemas
 from app import services as crud
 from app.models import AuditLog
@@ -8,10 +8,43 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app.database import get_sessionmaker
 import json
+import time
 from pathlib import Path
 
 app = FastAPI(title="Release Manager API")
 POLICY_PATH = Path(__file__).resolve().parent / 'policy.json'
+request_count = 0
+route_metrics = {}
+
+@app.middleware("http")
+async def metrics_middleware(request: Request, call_next):
+    global request_count
+    request_count += 1
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - start) * 1000
+    route = request.url.path or 'unknown'
+    entry = route_metrics.setdefault(route, {'count': 0, 'total_ms': 0.0})
+    entry['count'] += 1
+    entry['total_ms'] += duration_ms
+    return response
+
+@app.get('/metrics')
+def metrics():
+    lines = [
+        '# HELP backend_http_requests_total Total HTTP requests',
+        '# TYPE backend_http_requests_total counter',
+        f'backend_http_requests_total {request_count}',
+        '# HELP backend_route_requests_total Requests by route',
+        '# TYPE backend_route_requests_total counter',
+    ]
+    for route, entry in route_metrics.items():
+        lines.append(f'backend_route_requests_total{{route="{route}"}} {entry["count"]}')
+    lines.append('# HELP backend_route_duration_ms_total Total response time by route')
+    lines.append('# TYPE backend_route_duration_ms_total counter')
+    for route, entry in route_metrics.items():
+        lines.append(f'backend_route_duration_ms_total{{route="{route}"}} {entry["total_ms"]}')
+    return PlainTextResponse('\n'.join(lines) + '\n')
 
 
 def load_policy_on_startup():
@@ -183,7 +216,13 @@ def score(release_id: int, db: Session = Depends(get_db)):
 
 
 @app.get("/api/audit")
-def get_audit(actor: str | None = None, action: str | None = None, entity: str | None = None, db: Session = Depends(get_db)):
+def get_audit(
+    actor: str | None = None,
+    action: str | None = None,
+    entity: str | None = None,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+):
     q = db.query(AuditLog)
     if actor:
         q = q.filter(AuditLog.actor == actor)
@@ -191,7 +230,9 @@ def get_audit(actor: str | None = None, action: str | None = None, entity: str |
         q = q.filter(AuditLog.action == action)
     if entity:
         q = q.filter(AuditLog.entity == entity)
-    return q.order_by(AuditLog.timestamp.desc()).limit(100).all()
+
+    limit = max(1, min(limit, 500))
+    return q.order_by(AuditLog.timestamp.desc()).limit(limit).all()
 
 
 if __name__ == '__main__':

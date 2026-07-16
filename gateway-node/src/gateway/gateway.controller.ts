@@ -4,11 +4,17 @@ import { CreateApplicationDto } from './dto/create-application.dto';
 import { CreateReleaseDto } from './dto/create-release.dto';
 import { ApprovalDto } from './dto/approval.dto';
 import { PromoteDto } from './dto/promote.dto';
+import { LoginDto } from './dto/login.dto';
 import { Request } from 'express';
 
 @Controller()
 export class GatewayController {
   constructor(private readonly gatewayService: GatewayService) {}
+
+  @Post('auth/login')
+  async login(@Body() body: LoginDto) {
+    return this.gatewayService.proxyToTokenService('/auth/login', 'POST', body);
+  }
 
   @Post('applications')
   async createApplication(@Body() body: CreateApplicationDto) {

@@ -15,7 +15,15 @@ import { ApiService } from '../api.service';
       <section class="card table-card">
         <div class="section-header">
           <h2>Audit trail</h2>
-          <button type="button" class="btn btn-secondary" (click)="loadAudit()">Refresh</button>
+          <button type="button" class="btn btn-secondary" (click)="loadAudit()">Apply filters</button>
+        </div>
+
+        <div class="filters" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+          <input [(ngModel)]="filters.actor" placeholder="Actor" />
+          <input [(ngModel)]="filters.action" placeholder="Action" />
+          <input [(ngModel)]="filters.entity" placeholder="Entity" />
+          <input [(ngModel)]="filters.limit" type="number" min="1" max="500" placeholder="Limit" />
+          <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear</button>
         </div>
 
         <div *ngIf="!audit.length" class="empty-state">No audit records found.</div>
@@ -34,6 +42,7 @@ import { ApiService } from '../api.service';
 })
 export class AuditComponent implements OnInit {
   audit: any[] = [];
+  filters = { actor: '', action: '', entity: '', limit: 100 };
 
   constructor(private apiService: ApiService) {}
 
@@ -42,8 +51,13 @@ export class AuditComponent implements OnInit {
   }
 
   loadAudit() {
-    this.apiService.getAudit().subscribe((data) => {
+    this.apiService.getAudit(this.filters).subscribe((data: any[]) => {
       this.audit = data;
     });
+  }
+
+  clearFilters() {
+    this.filters = { actor: '', action: '', entity: '', limit: 100 };
+    this.loadAudit();
   }
 }

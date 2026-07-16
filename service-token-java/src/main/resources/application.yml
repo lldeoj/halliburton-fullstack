@@ -1,0 +1,8 @@
+server:
+  port: 8081
+
+jwt:
+  secret: change-me-in-production
+  expiration-ms: 3600000
+
+users-file: classpath:users.txt
