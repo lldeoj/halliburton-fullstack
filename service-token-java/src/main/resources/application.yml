@@ -2,7 +2,8 @@ server:
   port: 8081
 
 jwt:
-  secret: change-me-in-production
+  # Use a secure, random 32+ byte secret in production
+  secret: please-change-this-secret-to-a-long-random-value-please-2026-07-16
   expiration-ms: 3600000
 
 users-file: classpath:users.txt

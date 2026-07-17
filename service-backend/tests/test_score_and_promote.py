@@ -6,6 +6,15 @@ from app import database
 from app.businessRules.promotion_rules import PromotionRules
 from app import models
 import os
+import jwt
+
+
+JWT_SECRET = os.getenv('JWT_SECRET', 'please-change-this-secret-to-a-long-random-value-please-2026-07-16')
+
+
+def auth_headers(role: str = 'ADMIN'):
+    token = jwt.encode({'role': role}, JWT_SECRET, algorithm='HS512')
+    return {'X-TOKEN': token, 'x-user-role': role.lower()}
 
 
 @pytest.fixture(autouse=True)
@@ -51,7 +60,7 @@ def test_approval_updates_release_status_for_prod():
     assert release_response.status_code == 200
     release = release_response.json()
 
-    approval_response = client.post(f"/api/releases/{release['id']}/approve", json={'release_id': release['id'], 'approver_email': 'analista@test.com', 'outcome': 'APPROVE', 'notes': 'Looks good'})
+    approval_response = client.post(f"/api/releases/{release['id']}/approve", json={'release_id': release['id'], 'approver_email': 'analista@test.com', 'outcome': 'APPROVE', 'notes': 'Looks good'}, headers=auth_headers('ADMIN'))
     assert approval_response.status_code == 200
 
     updated_release_response = client.get(f"/api/releases")
@@ -71,7 +80,7 @@ def test_approval_does_not_change_status_for_non_prod_release():
     assert release_response.status_code == 200
     release = release_response.json()
 
-    approval_response = client.post(f"/api/releases/{release['id']}/approve", json={'release_id': release['id'], 'approver_email': 'analista@test.com', 'outcome': 'APPROVE', 'notes': 'Looks good'})
+    approval_response = client.post(f"/api/releases/{release['id']}/approve", json={'release_id': release['id'], 'approver_email': 'analista@test.com', 'outcome': 'APPROVE', 'notes': 'Looks good'}, headers=auth_headers('ADMIN'))
     assert approval_response.status_code == 200
 
     updated_release_response = client.get(f"/api/releases")

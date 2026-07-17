@@ -6,6 +6,8 @@ import { environment } from '../environments/environment';
 export class ApiService {
   private baseUrl = environment.apiUrl;
   private adminMode = false;
+  private tokenKey = 'auth_token';
+  private roleKey = 'auth_role';
 
   constructor(private http: HttpClient) {}
 
@@ -19,10 +21,43 @@ export class ApiService {
 
   private getOptions() {
     let headers = new HttpHeaders();
-    if (this.adminMode) {
-      headers = headers.set('x-user-role', 'admin');
+    const token = localStorage.getItem(this.tokenKey);
+    const role = localStorage.getItem(this.roleKey);
+    if (token) {
+      headers = headers.set('X-TOKEN', token);
+    }
+    if (role) {
+      headers = headers.set('x-user-role', role.toLowerCase());
     }
     return { headers };
+  }
+
+  login(username: string, password: string) {
+    // gateway exposes login under the API prefix: /api/auth/login
+    return this.http.post<any>(`${this.baseUrl}/auth/login`, { username, password }).toPromise().then(res => {
+      if (res?.token) {
+        localStorage.setItem(this.tokenKey, res.token);
+      }
+      if (res?.role) {
+        localStorage.setItem(this.roleKey, res.role);
+      }
+      this.adminMode = (res?.role === 'ADMIN');
+      return res;
+    });
+  }
+
+  logout() {
+    localStorage.removeItem(this.tokenKey);
+    localStorage.removeItem(this.roleKey);
+    this.adminMode = false;
+  }
+
+  getRole(): string | null {
+    return localStorage.getItem(this.roleKey);
+  }
+
+  isLoggedIn(): boolean {
+    return !!localStorage.getItem(this.tokenKey);
   }
 
   getApplications() {

@@ -2,6 +2,7 @@ package com.halliburton.authservice.service;
 
 import com.halliburton.authservice.dto.TokenResponse;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -51,7 +52,7 @@ public class AuthService {
                             .claim("role", role)
                             .issuedAt(new Date())
                             .expiration(new Date(System.currentTimeMillis() + expirationMs))
-                            .signWith(secretKey)
+                            .signWith(secretKey, SignatureAlgorithm.HS512)
                             .compact();
                     return new TokenResponse(token, role);
                 }

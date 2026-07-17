@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ApiService } from './api.service';
+import { Router } from '@angular/router';
 
 @Component({
   selector: 'app-root',
@@ -21,9 +22,17 @@ import { ApiService } from './api.service';
           <a routerLink="/audit" routerLinkActive="active">Audit</a>
         </nav>
 
-        <button class="admin-button" (click)="toggleAdmin()">
-          ADMIN {{ isAdmin ? 'ON' : 'OFF' }}
-        </button>
+        <div class="auth-area">
+          <ng-container *ngIf="apiService.isLoggedIn(); else showLogin">
+            <button class="admin-button" (click)="logout()">
+              LOGOUT ({{ apiService.getRole() || 'USER' }})
+            </button>
+            <span style="margin-left:8px;color:#fff;font-weight:600">{{ apiService.getRole() === 'ADMIN' ? 'ADMIN' : '' }}</span>
+          </ng-container>
+          <ng-template #showLogin>
+            <button class="admin-button" (click)="goLogin()">Login</button>
+          </ng-template>
+        </div>
       </header>
 
       <main>
@@ -49,13 +58,22 @@ import { ApiService } from './api.service';
     `
   ]
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   isAdmin = false;
 
-  constructor(private apiService: ApiService) {}
+  constructor(public apiService: ApiService, private router: Router) {}
 
-  toggleAdmin() {
-    this.isAdmin = !this.isAdmin;
-    this.apiService.setAdminMode(this.isAdmin);
+  ngOnInit(): void {
+    this.isAdmin = this.apiService.getRole() === 'ADMIN';
+  }
+
+  goLogin() {
+    this.router.navigate(['/login']);
+  }
+
+  logout() {
+    this.apiService.logout();
+    this.isAdmin = false;
+    this.router.navigate(['/login']);
   }
 }

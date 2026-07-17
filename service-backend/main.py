@@ -10,6 +10,11 @@ from app.database import get_sessionmaker
 import json
 import time
 from pathlib import Path
+import os
+import jwt
+from jwt import PyJWTError
+
+JWT_SECRET = os.getenv('JWT_SECRET', 'please-change-this-secret-to-a-long-random-value-please-2026-07-16')
 
 app = FastAPI(title="Release Manager API")
 POLICY_PATH = Path(__file__).resolve().parent / 'policy.json'
@@ -52,6 +57,36 @@ def load_policy_on_startup():
         with POLICY_PATH.open('r', encoding='utf-8') as handle:
             return json.load(handle)
     return {}
+
+
+def decode_token(x_token: str | None):
+    if not x_token:
+        raise HTTPException(status_code=401, detail={
+            'code': 'AUTH_REQUIRED',
+            'message': 'X-TOKEN header required',
+            'details': None,
+        })
+    try:
+        payload = jwt.decode(x_token, JWT_SECRET, algorithms=['HS512'])
+        return payload
+    except PyJWTError as exc:
+        raise HTTPException(status_code=401, detail={
+            'code': 'INVALID_TOKEN',
+            'message': 'Invalid or expired token',
+            'details': str(exc),
+        })
+
+
+def validate_role_match(payload: dict, x_user_role: str | None):
+    if not x_user_role:
+        return
+    token_role = str(payload.get('role', '')).lower()
+    if token_role != x_user_role.lower():
+        raise HTTPException(status_code=403, detail={
+            'code': 'ROLE_MISMATCH',
+            'message': 'x-user-role does not match role encoded in token',
+            'details': None,
+        })
 
 
 def get_db():
@@ -194,7 +229,15 @@ def list_approvals(db: Session = Depends(get_db)):
 
 
 @app.post("/api/releases/{release_id}/approve")
-def approve_release(release_id: int, approval: schemas.ApprovalCreate, db: Session = Depends(get_db)):
+def approve_release(
+    release_id: int,
+    approval: schemas.ApprovalCreate,
+    x_user_role: str | None = Header(default=None),
+    x_token: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    payload = decode_token(x_token)
+    validate_role_match(payload, x_user_role)
     a = crud.add_approval(db, approval)
     crud.create_audit(db, actor=approval.approver_email, action='approve', entity='release', entity_id=release_id, payload={'outcome': approval.outcome})
     return {"ok": True}
@@ -221,9 +264,13 @@ def get_audit(
     action: str | None = None,
     entity: str | None = None,
     limit: int = 100,
+    x_user_role: str | None = Header(default=None),
+    x_token: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ):
     q = db.query(AuditLog)
+    payload = decode_token(x_token)
+    validate_role_match(payload, x_user_role)
     if actor:
         q = q.filter(AuditLog.actor == actor)
     if action:

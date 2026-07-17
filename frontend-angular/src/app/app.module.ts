@@ -7,6 +7,7 @@ import { ApplicationsComponent } from './applications/applications.component';
 import { ReleasesComponent } from './releases/releases.component';
 import { ApprovalsComponent } from './approvals/approvals.component';
 import { AuditComponent } from './audit/audit.component';
+import { LoginComponent } from './login/login.component';
 import { HttpClientModule } from '@angular/common/http';
 import { ApiService } from './api.service';
 
@@ -17,13 +18,15 @@ import { ApiService } from './api.service';
     ReleasesComponent,
     ApprovalsComponent,
     AuditComponent,
+    LoginComponent,
   ],
   imports: [
     BrowserModule,
     HttpClientModule,
     FormsModule,
     RouterModule.forRoot([
-      { path: '', redirectTo: '/applications', pathMatch: 'full' },
+      { path: '', redirectTo: '/login', pathMatch: 'full' },
+      { path: 'login', component: LoginComponent },
       { path: 'applications', component: ApplicationsComponent },
       { path: 'releases', component: ReleasesComponent },
       { path: 'approvals', component: ApprovalsComponent },

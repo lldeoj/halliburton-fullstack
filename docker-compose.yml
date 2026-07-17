@@ -25,6 +25,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: "postgresql+psycopg2://postgres:postgres@db:5432/releases"
+      JWT_SECRET: "please-change-this-secret-to-a-long-random-value-please-2026-07-16"
     ports:
       - "8000:8000"
     restart: unless-stopped
@@ -33,6 +34,8 @@ services:
     build:
       context: ./service-token-java
       dockerfile: Dockerfile
+    environment:
+      JWT_SECRET: "please-change-this-secret-to-a-long-random-value-please-2026-07-16"
     ports:
       - "8081:8081"
     restart: unless-stopped
@@ -49,6 +52,7 @@ services:
     environment:
       BACKEND_URL: "http://app:8000"
       AUTH_SERVICE_URL: "http://token-service:8081"
+      JWT_SECRET: "please-change-this-secret-to-a-long-random-value-please-2026-07-16"
     ports:
       - "3000:3000"
     restart: unless-stopped

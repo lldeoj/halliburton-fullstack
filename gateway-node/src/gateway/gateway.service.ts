@@ -41,11 +41,16 @@ export class GatewayService {
       }).filter(([, value]) => value !== undefined),
     );
 
+    const outData = typeof data === 'string' ? data : JSON.stringify(data);
+    console.log('[Gateway] Forwarding to token service:', { url: `${this.tokenServiceUrl}${path}`, headers: { 'Content-Type': 'application/json; charset=utf-8', ...headersObj }, data: outData });
     const response = await axios.request({
       url: `${this.tokenServiceUrl}${path}`,
       method: method as any,
-      data,
-      headers: headersObj,
+      data: outData,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...headersObj,
+      },
       validateStatus: () => true,
     });
 

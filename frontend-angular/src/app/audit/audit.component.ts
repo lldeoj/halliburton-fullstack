@@ -18,12 +18,31 @@ import { ApiService } from '../api.service';
           <button type="button" class="btn btn-secondary" (click)="loadAudit()">Apply filters</button>
         </div>
 
-        <div class="filters" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
-          <input [(ngModel)]="filters.actor" placeholder="Actor" />
-          <input [(ngModel)]="filters.action" placeholder="Action" />
-          <input [(ngModel)]="filters.entity" placeholder="Entity" />
-          <input [(ngModel)]="filters.limit" type="number" min="1" max="500" placeholder="Limit" />
-          <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear</button>
+        <div class="filters" style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; align-items:flex-end;">
+          <div style="display:flex; flex-direction:column;">
+            <label>Actor</label>
+            <input [(ngModel)]="filters.actor" placeholder="Actor" />
+          </div>
+
+          <div style="display:flex; flex-direction:column;">
+            <label>Entity</label>
+            <input [(ngModel)]="filters.entity" placeholder="Entity" />
+          </div>
+
+          <div style="display:flex; flex-direction:column;">
+            <label>Action</label>
+            <input [(ngModel)]="filters.action" placeholder="Action" />
+          </div>
+
+          <div style="display:flex; flex-direction:column; width:120px;">
+            <label>Limit</label>
+            <input [(ngModel)]="filters.limit" type="number" min="1" max="500" placeholder="Limit" />
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="btn btn-primary" (click)="loadAudit()">Apply filters</button>
+            <button type="button" class="btn btn-secondary" (click)="clearFilters()">Clear</button>
+          </div>
         </div>
 
         <div *ngIf="!audit.length" class="empty-state">No audit records found.</div>
