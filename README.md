@@ -1,4 +1,4 @@
-# Halliburton Release Manager
+# Teste FullStack - Angular, Node, Python, Java, Grafana
 
 ## Visão Geral
 
