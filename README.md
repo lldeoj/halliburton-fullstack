@@ -129,5 +129,6 @@ pytest -q
 - Utilizei o Grafana e Prometeus para demonstrar conhecimento em monitoria.
 - Criei endpont metrics no gateway e no backend para fornecer dados para o grafana.
 
+## Duvida
 - Eu fiquei um pouco confuso com o funcionamento do sistema. Por exemplo não compreendi se o promote deveria modificar o status da release ou não. Ou se o promote deveria criar a nova release.
 Fiz o promote alterando o status da release de Pending para Deployed.
