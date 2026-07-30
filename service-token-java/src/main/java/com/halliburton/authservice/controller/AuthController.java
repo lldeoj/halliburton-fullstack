@@ -1,8 +1,8 @@
-package com.halliburton.authservice.controller;
+package com.service.authservice.controller;
 
-import com.halliburton.authservice.dto.LoginRequest;
-import com.halliburton.authservice.dto.TokenResponse;
-import com.halliburton.authservice.service.AuthService;
+import com.service.authservice.dto.LoginRequest;
+import com.service.authservice.dto.TokenResponse;
+import com.service.authservice.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

@@ -5,6 +5,7 @@ Stack obrigatória: Angular + Node.js (API Gateway). Backend: escolha 1 (Java Sp
 OU Python FastAPI/Flask).
 Objetivo: avaliar domínio avançado em regras de negócio, políticas configuráveis, segurança
 (nível básico), concorrência, idempotência, observabilidade, testes e documentação.
+
 1) Contexto
 A Aurora GeoEnergy centraliza releases em DEV → PRE‐PROD → PROD. Evidências e
 aprovações estão dispersas e houve falha por falta de evidência e aprovação formal. A
@@ -17,12 +18,14 @@ diretoria quer um sistema único, auditável, com regras claras e políticas con
 • Banco SQL (PostgreSQL recomendado)
 Importante: o Gateway deve implementar responsabilidades transversais (auth/roles,
 validação, observabilidade e padronização de erros).
+
 3) Requisitos comuns (cross‐cutting)
 • Autenticação por token (mock permitido), com roles: admin / approver / viewer.
 • Erros padronizados em JSON: { code, message, details }.
 • Logs estruturados com requestId/correlationId (propagar do Gateway para o backend).
 • Métricas simples (contadores por rota e/ou tempo de request).
 • Swagger/OpenAPI no Gateway (obrigatório) e no backend (recomendado).
+
 4) Policy‐as‐Code (obrigatório)
 A política deve ser definida em arquivo YAML/JSON e carregada em runtime pelo backend
 (ou pelo Gateway, mas aplicada de forma consistente).
@@ -38,6 +41,7 @@ timezone: "America/Sao_Paulo"
 
 A implementação pode ser simples, mas deve estar documentada e testada (regras
 principais).
+
 5) Node.js API Gateway (obrigatório)
 • Rotas /api/* para o frontend e orquestração com o backend.
 • Aplicar auth/roles e validações transversais.
@@ -46,8 +50,10 @@ principais).
 • Padronizar erros e mapear corretamente status HTTP.
 Responsabilidade extra de sênior: durante promoção PRE‐PROD → PROD, chamar o
 backend para obter score/validações de evidência e bloquear caso score < policy.minScore.
+
 6) Backend Service (escolha Java OU Python) — domínio, auditoria e
 concorrência
+
 6.1 Entidades mínimas
 Application(id PK, name UNIQUE, ownerTeam, repoUrl, createdAt)
 Release(id PK, applicationId FK, version, env ENUM, status ENUM, evidenceUrl,
@@ -55,14 +61,17 @@ versionRow, createdAt, deployedAt)
 Approval(id PK, releaseId FK, approverEmail, outcome ENUM, notes, timestamp)
 AuditLog(id PK, actor, action, entity, entityId, payload JSON, timestamp)
 O backend deve impedir duplicidade de (applicationId, version, env) via constraint.
+
 6.2 Regras de promoção
 • DEV → PRE‐PROD: permitido.
 • PRE‐PROD → PROD: exige approvals >= policy.minApprovals, evidenceUrl válida e score >= policy.minScore.
 • Respeitar freezeWindows da policy (bloquear quando dentro da janela).
+
 6.3 Evidence scoring (obrigatório, mas pode ser simples)
 Implemente um endpoint no backend para cálculo determinístico de score (0..100) a partir
 de evidenceUrl e dados do release. Ex.: valida URL, padrão de relatório, contém 'PASS', etc.
 Documente as regras no README e cubra com testes unitários.
+
 6.4 Concorrência e idempotência (obrigatório)
 • Optimistic locking em Release (versionRow). Tentativas simultâneas devem resultar em
 HTTP 409 sem inconsistência.
@@ -74,22 +83,26 @@ deduplicação.
 • Toda ação relevante deve gerar AuditLog: createRelease, approve/reject, promote,
 changeEvidenceUrl.
 • Audit deve ser consultável (GET /api/audit com filtros).
+
 7) Angular SPA (obrigatório)
 • Páginas: Applications, Releases, Approvals, Audit.
 • Fluxos: criar release; aprovar/rejeitar com notas; promover; visualizar timeline do
 release; filtros/paginação.
 • Guards por role e interceptors para erro + retry/backoff simples (opcional).
 • Checklist de pré‐lançamento (ex.: approvals ok, evidence ok, score ok, freeze ok).
+
 8) Testes e execução
 • Testes unitários das regras de política, promoção e scoring.
 • Pelo menos 1 teste de integração cobrindo: criar → aprovar → promover
 PRE‐PROD→PROD (incluindo bloqueio por policy).
 • Docker Compose recomendado: banco + gateway + backend + frontend.
+
 9) Entregáveis
 • Repositório com pastas: /frontend-angular, /gateway-node, /service-backend (java OU
 python).
 • Migrations SQL e exemplo de .env (sem segredos).
 • README.md com setup, decisões, trade-offs, e regras de scoring/policy.
 • Vídeo curto (≤ 5 min) demonstrando o fluxo completo.
+
 10) Como enviar
 Envie por e-mail o link do repositório e o link do vídeo dentro do prazo.

@@ -1,4 +1,4 @@
-package com.halliburton.authservice.dto;
+package com.service.authservice.dto;
 
 import jakarta.validation.constraints.NotBlank;
 

@@ -1,6 +1,6 @@
-package com.halliburton.authservice.service;
+package com.service.authservice.service;
 
-import com.halliburton.authservice.dto.TokenResponse;
+import com.service.authservice.dto.TokenResponse;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;

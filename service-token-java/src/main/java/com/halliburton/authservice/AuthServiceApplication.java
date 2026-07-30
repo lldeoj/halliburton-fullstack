@@ -1,4 +1,4 @@
-package com.halliburton.authservice;
+package com.service.authservice;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
