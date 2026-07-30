@@ -8,7 +8,7 @@
         <version>3.3.1</version>
         <relativePath/>
     </parent>
-    <groupId>com.halliburton</groupId>
+    <groupId>com.service</groupId>
     <artifactId>auth-service</artifactId>
     <version>1.0.0</version>
     <name>auth-service</name>
